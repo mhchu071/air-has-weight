@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- iPad / iOS 主畫面全螢幕 Web App 設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="空氣有重量" />
+  <meta name="theme-color" content="#000000" />
+  <title>空氣有重量 — 無障礙科學實驗</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js 用於無障礙音效提示（無需外部音訊連結） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Noto Sans TC (清晰繁體中文黑體) 與 Atkinson Hyperlegible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       設計變數與高對比無障礙色彩主題
+       ============================================================ */
+    :root {
+      --bg-main: #000000;
+      --bg-surface: #141414;
+      --bg-card: #1c1c1c;
+      --text-primary: #ffffff;
+      --text-secondary: #ffea70;
+      --accent-primary: #ffd700;
+      --accent-secondary: #00e5ff;
+      --accent-yes: #22ff88;
+      --accent-no: #ff5c5c;
+      --border-color: #ffd700;
+      --hint-glow: #ffd700;
+      --ui-scale: 1;
+      --cursor-size: 82px;
+      --font-main: 'Noto Sans TC', 'Atkinson Hyperlegible', sans-serif;
+    }
+
+    /* 主題 1：黑底黃字（高對比，適合低視能學生） */
+    body[data-theme="yellow-black"] {
+      --bg-main: #000000;
+      --bg-surface: #121212;
+      --bg-card: #1a1a1a;
+      --text-primary: #ffffff;
+      --text-secondary: #ffe866;
+      --accent-primary: #ffd700;
+      --accent-secondary: #00e5ff;
+      --accent-yes: #22ff88;
+      --accent-no: #ff5c5c;
+      --border-color: #ffd700;
+      --hint-glow: #ffd700;
+    }
+
+    /* 主題 2：深藍底白青字（柔和減眩光） */
+    body[data-theme="white-navy"] {
+      --bg-main: #071426;
+      --bg-surface: #0e223d;
+      --bg-card: #142f54;
+      --text-primary: #ffffff;
+      --text-secondary: #99f6ff;
+      --accent-primary: #00e5ff;
+      --accent-secondary: #ffd700;
+      --accent-yes: #34d399;
+      --accent-no: #fb7185;
+      --border-color: #00e5ff;
+      --hint-glow: #00e5ff;
+    }
+
+    /* 主題 3：米黃底黑藍字（淺色高對比） */
+    body[data-theme="black-cream"] {
+      --bg-main: #fffdf0;
+      --bg-surface: #fff6d1;
+      --bg-card: #ffffff;
+      --text-primary: #000000;
+      --text-secondary: #003399;
+      --accent-primary: #0044cc;
+      --accent-secondary: #d9480f;
+      --accent-yes: #007a3d;
+      --accent-no: #cc1100;
+      --border-color: #000000;
+      --hint-glow: #ff8800;
+    }
+
+    /* 主題 4：黑底螢光綠（極致對比） */
+    body[data-theme="green-black"] {
+      --bg-main: #000000;
+      --bg-surface: #0a170a;
+      --bg-card: #102410;
+      --text-primary: #ffffff;
+      --text-secondary: #9bff8f;
+      --accent-primary: #39ff14;
+      --accent-secondary: #ffee00;
+      --accent-yes: #39ff14;
+      --accent-no: #ff4d6d;
+      --border-color: #39ff14;
+      --hint-glow: #39ff14;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* 進入實驗頁面時隱藏系統游標，改為顯示寫實眼睛游標 */
+    body.eye-cursor-active,
+    body.eye-cursor-active * {
+      cursor: none !important;
+    }
+
+    body:not(.eye-cursor-active) #eye-cursor {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .theme-surface {
+      background-color: var(--bg-surface);
+      border: 4px solid var(--border-color);
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 4px solid var(--border-color);
+    }
+
+    .accent-text {
+      color: var(--accent-primary);
+    }
+
+    .secondary-text {
+      color: var(--text-secondary);
+    }
+
+    /* 動態縮放文字與目標大小（充分利用螢幕空間，提升低視能閱讀清晰度） */
+    .scalable-heading {
+      font-size: calc(clamp(1.7rem, 3.3vw, 2.65rem) * var(--ui-scale));
+      line-height: 1.25;
+      font-weight: 900;
+    }
+
+    .scalable-body {
+      font-size: calc(clamp(1.18rem, 2.05vw, 1.55rem) * var(--ui-scale));
+      line-height: 1.5;
+    }
+
+    .scalable-target-label {
+      font-size: calc(clamp(1.55rem, 2.8vw, 2.35rem) * var(--ui-scale));
+      font-weight: 900;
+    }
+
+    .scalable-svg-box {
+      transform: scale(var(--ui-scale));
+      transform-origin: center center;
+      transition: transform 0.25s ease;
+    }
+
+    /* 頂部實驗章節導覽列（支援跨堂課自由切換實驗部分） */
+    #lesson-nav-bar {
+      background-color: var(--bg-surface);
+      border-bottom: 4px solid var(--border-color);
+    }
+
+    .lesson-step-btn {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 3px solid var(--border-color);
+      border-radius: 1rem;
+      font-weight: 800;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .lesson-step-btn:hover,
+    .lesson-step-btn:focus-visible {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 0 4px var(--accent-secondary);
+      outline: none;
+    }
+
+    .lesson-step-btn.active {
+      background-color: var(--accent-primary);
+      color: #000000;
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 4px var(--accent-primary), 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .lesson-step-btn.completed:not(.active) {
+      border-color: var(--accent-yes);
+    }
+
+    /* 全螢幕高利用率舞台版面 */
+    .stage-fill {
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+    }
+
+    /* ============================================================
+       互動停留目標與 2 秒閃耀提示動畫
+       ============================================================ */
+    .dwell-target {
+      position: relative;
+      border-radius: 1.5rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+      overflow: visible;
+    }
+
+    /* 語音朗讀指示期間鎖定互動 */
+    .dwell-target.locked {
+      opacity: 0.55;
+      filter: grayscale(20%);
+      pointer-events: none;
+    }
+
+    /* 眼睛游標停留在目標上 */
+    .dwell-target.intersecting {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 6px var(--accent-secondary), 0 0 36px var(--accent-secondary);
+      border-color: var(--accent-secondary) !important;
+      z-index: 20;
+    }
+
+    /* 目標底部進度條 */
+    .dwell-progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 12px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: 0 0 1.2rem 1.2rem;
+      pointer-events: none;
+      transition: width 0.05s linear;
+    }
+
+    /* 2 秒未觸碰目標的閃耀光暈提示動畫 */
+    @keyframes shiningPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 14px 4px var(--hint-glow),
+          0 0 36px 12px var(--hint-glow),
+          inset 0 0 18px 2px var(--hint-glow);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow:
+          0 0 30px 14px var(--hint-glow),
+          0 0 70px 26px var(--hint-glow),
+          inset 0 0 34px 8px var(--hint-glow);
+        transform: scale(1.06);
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      100% { transform: translateX(240%) skewX(-20deg); }
+    }
+
+    .dwell-target.shining-hint {
+      animation: shiningPulse 1.15s ease-in-out infinite;
+      border-color: var(--hint-glow) !important;
+      z-index: 15;
+    }
+
+    .dwell-target.shining-hint::after {
+      content: "✨";
+      position: absolute;
+      top: -18px;
+      right: -12px;
+      font-size: 2.2rem;
+      animation: sparkleFloat 0.9s ease-in-out infinite alternate;
+      pointer-events: none;
+      filter: drop-shadow(0 0 8px var(--hint-glow));
+    }
+
+    @keyframes sparkleFloat {
+      from { transform: translateY(0) scale(0.95); }
+      to { transform: translateY(-8px) scale(1.25); }
+    }
+
+    .shimmer-mask {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .dwell-target.shining-hint .shimmer-beam {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      animation: shimmerSweep 1.3s ease-in-out infinite;
+    }
+
+    /* ============================================================
+       真實眼睛游標與環形停留進度條
+       ============================================================ */
+    #eye-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--cursor-size);
+      height: var(--cursor-size);
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 4px var(--accent-primary));
+      will-change: transform, left, top;
+    }
+
+    #eye-cursor.cursor-intersecting .eye-pupil {
+      transform-origin: 50px 50px;
+      transform: scale(1.16);
+      transition: transform 0.15s ease;
+    }
+
+    /* ============================================================
+       物理動畫（氣球漂浮、打氣筒抽拉、天平傾斜）
+       ============================================================ */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .float-anim {
+      animation: gentleFloat 2.5s ease-in-out infinite;
+    }
+
+    @keyframes pumpAction {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(38px); }
+    }
+
+    .pumping-handle {
+      animation: pumpAction 0.45s ease-in-out infinite;
+    }
+
+    /* 天平橫樑與左右托盤平滑物理傾斜（托盤保持垂直向下） */
+    #scale-beam-group {
+      transform-origin: 270px 146px;
+      transition: transform 1.4s cubic-bezier(0.34, 1.48, 0.64, 1);
+    }
+
+    #scale-left-hanger {
+      transform-origin: 105px 146px;
+      transition: transform 1.4s cubic-bezier(0.34, 1.48, 0.64, 1);
+    }
+
+    #scale-right-hanger {
+      transform-origin: 435px 146px;
+      transition: transform 1.4s cubic-bezier(0.34, 1.48, 0.64, 1);
+    }
+
+    #scale-pointer {
+      transform-origin: 270px 146px;
+      transition: transform 1.4s cubic-bezier(0.34, 1.48, 0.64, 1);
+    }
+
+    /* 無障礙滑桿樣式 */
+    input[type="range"].accessible-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--bg-main);
+      border: 2px solid var(--border-color);
+      outline: none;
+    }
+
+    input[type="range"].accessible-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 3px solid var(--bg-main);
+      box-shadow: 0 0 0 2px var(--border-color);
+      cursor: pointer;
+    }
+
+    /* 語音播放聲波動畫 */
+    @keyframes soundBar {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1.2); }
+    }
+    .sound-wave span {
+      display: inline-block;
+      width: 5px;
+      height: 18px;
+      margin: 0 2px;
+      border-radius: 99px;
+      background-color: var(--accent-primary);
+      animation: soundBar 0.7s ease-in-out infinite;
+    }
+    .sound-wave span:nth-child(2) { animation-delay: 0.15s; }
+    .sound-wave span:nth-child(3) { animation-delay: 0.3s; }
+
+    /* 非阻斷式訊息提示框（取代 alert()） */
+    #toast-box {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      z-index: 99990;
+      transition: transform 0.3s ease;
+    }
+    #toast-box.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-theme="yellow-black" class="min-h-screen flex flex-col">
+
+  <!-- ============================================================
+       寫實眼睛游標（取代系統指標，外圍附有停留進度環）
+       ============================================================ -->
+  <div id="eye-cursor" aria-hidden="true" style="left: 50vw; top: 50vh;">
+    <svg viewBox="0 0 100 100" class="w-full h-full overflow-visible">
+      <defs>
+        <!-- 寫實眼白立體漸層 -->
+        <radialGradient id="eyeScleraGrad" cx="48%" cy="46%" r="54%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="72%" stop-color="#f3f5f8" />
+          <stop offset="100%" stop-color="#cdd5e0" />
+        </radialGradient>
+        <!-- 寫實棕褐色虹膜漸層 -->
+        <radialGradient id="eyeIrisGrad" cx="46%" cy="44%" r="54%">
+          <stop offset="0%" stop-color="#8b5a2b" />
+          <stop offset="48%" stop-color="#5c3614" />
+          <stop offset="85%" stop-color="#3a1f08" />
+          <stop offset="100%" stop-color="#1c0e03" />
+        </radialGradient>
+        <!-- 眼睛剪裁路徑 -->
+        <clipPath id="eyeOpeningClip">
+          <path d="M13 50 C25 27, 75 27, 87 50 C75 73, 25 73, 13 50 Z" />
+        </clipPath>
+      </defs>
+
+      <!-- 外圍停留進度底圈 -->
+      <circle cx="50" cy="50" r="45" fill="rgba(0,0,0,0.38)" stroke="rgba(255,255,255,0.28)" stroke-width="6.5" />
+      <!-- 停留進度環 -->
+      <circle
+        id="eye-progress-ring"
+        cx="50" cy="50" r="45"
+        fill="none"
+        stroke="var(--accent-primary)"
+        stroke-width="7.5"
+        stroke-linecap="round"
+        stroke-dasharray="282.74"
+        stroke-dashoffset="282.74"
+        transform="rotate(-90 50 50)"
+      />
+
+      <!-- 眼瞼與眼白 -->
+      <path d="M13 50 C25 27, 75 27, 87 50 C75 73, 25 73, 13 50 Z" fill="url(#eyeScleraGrad)" />
+
+      <g clip-path="url(#eyeOpeningClip)">
+        <!-- 內眼角淚阜 -->
+        <ellipse cx="16.5" cy="50.5" rx="4.5" ry="3.2" fill="#e5989b" opacity="0.85" />
+        <!-- 寫實虹膜 -->
+        <circle cx="50" cy="50" r="16.5" fill="url(#eyeIrisGrad)" stroke="#1b0e05" stroke-width="1.4" />
+        <!-- 虹膜放射狀細紋 -->
+        <g stroke="#b68049" stroke-width="0.9" opacity="0.55">
+          <line x1="50" y1="35" x2="50" y2="41" />
+          <line x1="50" y1="59" x2="50" y2="65" />
+          <line x1="35" y1="50" x2="41" y2="50" />
+          <line x1="59" y1="50" x2="65" y2="50" />
+          <line x1="39.5" y1="39.5" x2="43.5" y2="43.5" />
+          <line x1="56.5" y1="56.5" x2="60.5" y2="60.5" />
+          <line x1="60.5" y1="39.5" x2="56.5" y2="43.5" />
+          <line x1="43.5" y1="56.5" x2="39.5" y2="60.5" />
+        </g>
+        <!-- 寫實瞳孔 -->
+        <circle class="eye-pupil" cx="50" cy="50" r="8" fill="#080808" />
+        <!-- 上眼皮柔和陰影 -->
+        <path d="M12 45 C28 28, 72 28, 88 45 L88 24 L12 24 Z" fill="rgba(0,0,0,0.18)" />
+        <!-- 角膜自然反光點 -->
+        <ellipse cx="55.5" cy="44.5" rx="4.2" ry="3.1" transform="rotate(-22 55.5 44.5)" fill="#ffffff" opacity="0.95" />
+        <circle cx="44" cy="55.5" r="1.7" fill="#ffffff" opacity="0.78" />
+      </g>
+
+      <!-- 上下眼線與睫毛輪廓 -->
+      <path d="M12 50 C25 26, 75 26, 88 50" fill="none" stroke="#18120e" stroke-width="4.2" stroke-linecap="round" />
+      <path d="M13 50 C26 73, 74 73, 87 50" fill="none" stroke="#3b2c22" stroke-width="2.4" stroke-linecap="round" />
+      <!-- 上睫毛細節 -->
+      <g stroke="#18120e" stroke-width="1.9" stroke-linecap="round">
+        <line x1="25" y1="36" x2="21" y2="30" />
+        <line x1="36" y1="31" x2="34" y2="24" />
+        <line x1="50" y1="29" x2="50" y2="22" />
+        <line x1="64" y1="31" x2="66" y2="24" />
+        <line x1="75" y1="36" x2="79" y2="30" />
+      </g>
+      <!-- 中心精準焦點 -->
+      <circle cx="50" cy="50" r="1.8" fill="#ffd700" />
+    </svg>
+  </div>
+
+  <!-- ============================================================
+       頂部常駐無障礙導覽列（左上角記錄第 2 頁預測結果）
+       ============================================================ -->
+  <header id="top-bar" class="w-full px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b-4" style="background-color: var(--bg-surface); border-color: var(--border-color); z-index: 50;">
+
+    <!-- 左上角：學生預測記錄區（於第 2 頁選擇後固定顯示於此） -->
+    <div class="flex items-center gap-2 sm:gap-3 min-w-[190px]">
+      <div id="prediction-badge" class="hidden items-center gap-2 px-3 sm:px-4 py-2 rounded-2xl font-extrabold shadow-lg" style="background-color: var(--bg-card); border: 3px solid var(--accent-primary);">
+        <span class="text-xl sm:text-2xl" aria-hidden="true">📌</span>
+        <div class="leading-tight">
+          <div class="text-xs sm:text-sm tracking-wider secondary-text font-bold">我的預測</div>
+          <div id="prediction-badge-value" class="text-base sm:text-lg font-extrabold accent-text">—</div>
+        </div>
+      </div>
+      <div id="app-brand-badge" class="flex items-center gap-2">
+        <span class="text-2xl sm:text-3xl" aria-hidden="true">🎈</span>
+        <span class="font-extrabold text-lg sm:text-xl tracking-wide">空氣有重量實驗</span>
+      </div>
+    </div>
+
+    <!-- 中間：頁數與語音狀態提示 -->
+    <div id="status-bar" class="hidden flex-wrap items-center justify-center gap-2 sm:gap-3">
+      <div id="page-indicator" class="px-4 py-1.5 rounded-full font-extrabold text-sm sm:text-base border-2" style="background-color: var(--bg-card); border-color: var(--border-color);">
+        第 1 頁 / 共 7 頁
+      </div>
+      <div id="voice-status-pill" class="flex items-center gap-2 px-4 py-1.5 rounded-full font-bold text-sm sm:text-base border-2" style="background-color: var(--bg-card); border-color: var(--accent-primary);">
+        <div id="sound-wave-anim" class="sound-wave hidden items-center">
+          <span></span><span></span><span></span>
+        </div>
+        <span id="voice-status-text">👁️ 準備就緒</span>
+      </div>
+    </div>
+
+    <!-- 右上角：重播語音與設定按鈕 -->
+    <div class="flex items-center gap-2">
+      <button
+        id="btn-repeat-voice"
+        type="button"
+        class="hidden px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base border-2 transition hover:scale-105 active:scale-95"
+        style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-primary);"
+        title="重播本頁語音指示"
+      >
+        🔊 重播語音
+      </button>
+      <button
+        id="btn-open-settings"
+        type="button"
+        class="px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base border-2 transition hover:scale-105 active:scale-95"
+        style="background-color: var(--accent-primary); border-color: var(--border-color); color: #000000;"
+        title="開啟無障礙設定"
+      >
+        ⚙️ 設定
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       頂部實驗章節選擇列（跨堂課可自由點選任何實驗部分）
+       ============================================================ -->
+  <nav id="lesson-nav-bar" aria-label="實驗步驟選擇列" class="w-full px-2 sm:px-4 py-2.5 z-40">
+    <div class="w-full max-w-[1440px] mx-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="1" data-step-label="第 1 頁，找出未吹氣的氣球">
+        <span class="step-badge font-black">1.</span><span>找氣球</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="2" data-step-label="第 2 頁，進行預測">
+        <span class="step-badge font-black">2.</span><span>做預測</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="3" data-step-label="第 3 頁，準備驗證預測">
+        <span class="step-badge font-black">3.</span><span>準備測試</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="4" data-step-label="第 4 頁，用打氣筒為氣球打氣">
+        <span class="step-badge font-black">4.</span><span>充氣實驗</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="5" data-step-label="第 5 頁，天平秤重實驗">
+        <span class="step-badge font-black">5.</span><span>天平秤重</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5" data-step="6" data-step-label="第 6 頁，實驗結果與提問">
+        <span class="step-badge font-black">6.</span><span>實驗結果</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+      <button type="button" class="lesson-step-btn px-2.5 py-2.5 text-sm sm:text-base flex items-center justify-center gap-1.5 col-span-2 sm:col-span-2 lg:col-span-1" data-step="7" data-step-label="第 7 頁，對照預測與總結">
+        <span class="step-badge font-black">7.</span><span>總結對照</span><span class="step-check hidden" aria-hidden="true">✓</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       主實驗舞台（充分利用全螢幕寬度與高度，動態切換設定頁及第 1 至 7 頁）
+       ============================================================ -->
+  <main id="experiment-stage" class="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 flex flex-col items-stretch justify-center relative">
+    <!-- 頁面內容動態載入於此 -->
+  </main>
+
+  <!-- ============================================================
+       底部操作輔助列
+       ============================================================ -->
+  <footer class="w-full px-4 py-2 text-center text-xs sm:text-sm opacity-90 border-t-2" style="background-color: var(--bg-surface); border-color: var(--border-color);">
+    <span id="footer-tip">請移動 👁️ 眼睛游標到目標上並停留 <strong id="footer-dwell-sec">2.0</strong> 秒。亦可使用方向鍵或觸控滑動來移動眼睛游標。</span>
+  </footer>
+
+  <!-- 非阻斷式提示框 -->
+  <div id="toast-box" role="status" aria-live="polite" class="px-6 py-3 rounded-2xl border-4 font-bold text-lg shadow-2xl" style="background-color: var(--bg-card); border-color: var(--accent-primary); color: var(--text-primary);">
+    <span id="toast-message"></span>
+  </div>
+
+  <!-- ============================================================
+       實驗主程式：繁體中文語音引擎、停留互動偵測、寫實圖像與 7 頁流程
+       ============================================================ -->
+  <script>
+    /* ============================================================
+       1. 應用程式狀態管理
+       ============================================================ */
+    const appState = {
+      // 無障礙設定參數
+      theme: 'yellow-black',
+      uiScale: 1.0,
+      intersectSeconds: 2.0,
+      voiceLang: 'zh-HK',       // 支援 'zh-HK'（廣東話繁體）或 'zh-TW'（國語繁體）
+      speechRate: 0.9,
+      // 頁面狀態：0 = 設定頁，1..7 = 實驗頁面
+      currentPage: 0,
+      previousPageBeforeSettings: 1,
+      hasStartedExperiment: false,
+      // 學生回答紀錄
+      prediction: null,         // 'YES' 或 'NO'（第 2 頁）
+      page6Answer: null,        // 'YES' 或 'NO'（第 6 頁）
+      page7Answer: null,        // 'YES' 或 'NO'（第 7 頁）
+      completedPages: new Set(),// 記錄已完成章節，方便跨堂課銜接進度
+      // 第 5 頁天平實驗狀態
+      filledOnScale: false,
+      emptyOnScale: false,
+      scaleSimulated: false,
+      // 語音鎖定控制（確保完整讀完語音後才解鎖操作）
+      interactionLocked: true,
+      isSpeaking: false,
+      speechToken: 0,
+      // 眼睛停留互動引擎
+      pointerX: window.innerWidth / 2,
+      pointerY: window.innerHeight / 2,
+      activeTargetEl: null,
+      dwellElapsedMs: 0,
+      pumpElapsedMs: 0,         // 第 4 頁打氣筒累積時間（毫秒），離開目標會保留進度
+      lastAnnouncedPumpPct: 0,  // 避免重複報讀相同百分比
+      lastFrameTime: 0,
+      lastTickBucket: -1,
+      // 2 秒未觸碰目標：閃耀與語音提示狀態
+      idleElapsedMs: 0,
+      hintActive: false,
+      currentHintText: '',
+      currentInstructionText: '',
+      rafId: null
+    };
+
+    const STORAGE_KEY = 'air_has_weight_zh_hant_v1';
+
+    function saveProgressToStorage() {
+      try {
+        const payload = {
+          theme: appState.theme,
+          uiScale: appState.uiScale,
+          intersectSeconds: appState.intersectSeconds,
+          voiceLang: appState.voiceLang,
+          prediction: appState.prediction,
+          page6Answer: appState.page6Answer,
+          page7Answer: appState.page7Answer,
+          completedPages: Array.from(appState.completedPages)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+    }
+
+    function loadProgressFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.theme) appState.theme = data.theme;
+        if (typeof data.uiScale === 'number') appState.uiScale = data.uiScale;
+        if (typeof data.intersectSeconds === 'number') appState.intersectSeconds = data.intersectSeconds;
+        if (data.voiceLang) appState.voiceLang = data.voiceLang;
+        if (data.prediction) appState.prediction = data.prediction;
+        if (data.page6Answer) appState.page6Answer = data.page6Answer;
+        if (data.page7Answer) appState.page7Answer = data.page7Answer;
+        if (Array.isArray(data.completedPages)) {
+          appState.completedPages = new Set(data.completedPages);
+        }
+      } catch (e) {
+        // 忽略讀取錯誤
+      }
+    }
+
+    function resetExperimentData() {
+      appState.prediction = null;
+      appState.page6Answer = null;
+      appState.page7Answer = null;
+      appState.completedPages = new Set();
+      appState.pumpElapsedMs = 0;
+      appState.lastAnnouncedPumpPct = 0;
+      appState.filledOnScale = false;
+      appState.emptyOnScale = false;
+      appState.scaleSimulated = false;
+      saveProgressToStorage();
+      updatePredictionBadge();
+      updateLessonNavBar();
+    }
+
+    /* ============================================================
+       2. 通用輔助函式與 Tone.js 無障礙音效引擎
+       ============================================================ */
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.add('visible');
+      clearTimeout(box._hideTimer);
+      box._hideTimer = setTimeout(() => {
+        box.classList.remove('visible');
+      }, 2800);
+    }
+
+    function formatSecChinese(sec) {
+      return Number.isInteger(sec) ? String(sec) : sec.toFixed(1);
+    }
+
+    function updateVoiceStatusPill(label, speaking) {
+      const textEl = document.getElementById('voice-status-text');
+      const waveEl = document.getElementById('sound-wave-anim');
+      if (textEl) textEl.textContent = label;
+      if (waveEl) {
+        if (speaking) {
+          waveEl.classList.remove('hidden');
+          waveEl.classList.add('flex');
+        } else {
+          waveEl.classList.add('hidden');
+          waveEl.classList.remove('flex');
+        }
+      }
+    }
+
+    const SoundFX = (() => {
+      let synth = null;
+      let membrane = null;
+
+      function ensureAudio() {
+        try {
+          if (typeof Tone === 'undefined') return false;
+          if (Tone.context && Tone.context.state !== 'running') {
+            Tone.start();
+          }
+          if (!synth) {
+            synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.02, decay: 0.14, sustain: 0.06, release: 0.25 }
+            }).toDestination();
+            synth.volume.value = -9;
+          }
+          if (!membrane) {
+            membrane = new Tone.MembraneSynth({
+              pitchDecay: 0.04,
+              octaves: 3,
+              envelope: { attack: 0.01, decay: 0.18, sustain: 0, release: 0.15 }
+            }).toDestination();
+            membrane.volume.value = -10;
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      return {
+        playHoverEnter(tone = 'default') {
+          if (!ensureAudio()) return;
+          const now = Tone.now();
+          if (tone === 'yes') {
+            synth.triggerAttackRelease(['C5', 'E5'], '16n', now);
+          } else if (tone === 'no') {
+            synth.triggerAttackRelease(['A4', 'F4'], '16n', now);
+          } else {
+            synth.triggerAttackRelease('G4', '16n', now);
+          }
+        },
+        playDwellTick(progress) {
+          if (!ensureAudio()) return;
+          const notes = ['C4', 'D4', 'E4', 'G4', 'A4'];
+          const idx = Math.min(notes.length - 1, Math.floor(progress * notes.length));
+          synth.triggerAttackRelease(notes[idx], '32n', Tone.now());
+        },
+        playPumpPuff() {
+          if (!ensureAudio()) return;
+          membrane.triggerAttackRelease('C2', '16n', Tone.now());
+        },
+        playSuccess() {
+          if (!ensureAudio()) return;
+          const now = Tone.now();
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.11);
+          synth.triggerAttackRelease('G5', '8n', now + 0.22);
+        },
+        playScaleTilt() {
+          if (!ensureAudio()) return;
+          const now = Tone.now();
+          synth.triggerAttackRelease('G4', '8n', now);
+          synth.triggerAttackRelease('D4', '4n', now + 0.2);
+        },
+        playHintChime() {
+          if (!ensureAudio()) return;
+          const now = Tone.now();
+          synth.triggerAttackRelease('E5', '16n', now);
+          synth.triggerAttackRelease('B5', '16n', now + 0.14);
+        }
+      };
+    })();
+
+    /* ============================================================
+       3. 繁體中文語音朗讀引擎（確保完整讀完才解鎖任務）
+       ============================================================ */
+    let cachedVoices = [];
+    if ('speechSynthesis' in window) {
+      cachedVoices = window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedVoices = window.speechSynthesis.getVoices();
+      };
+    }
+
+    function pickTraditionalChineseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      if (!cachedVoices.length) cachedVoices = window.speechSynthesis.getVoices();
+      const targetLang = appState.voiceLang.toLowerCase(); // 'zh-hk' 或 'zh-tw'
+
+      // 1. 精準匹配所選語系（香港廣東話 或 台灣國語）
+      let voice = cachedVoices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-') === targetLang);
+      if (voice) return voice;
+
+      // 2. 退而求其次尋找任何繁體中文語音
+      voice = cachedVoices.find((v) => {
+        const l = (v.lang || '').toLowerCase();
+        return l.includes('zh-hk') || l.includes('zh-tw') || l.includes('zh-hant');
+      });
+      if (voice) return voice;
+
+      // 3. 最後匹配任何中文語音
+      return cachedVoices.find((v) => (v.lang || '').toLowerCase().startsWith('zh')) || null;
+    }
+
+    function stopSpeech() {
+      appState.speechToken += 1;
+      appState.isSpeaking = false;
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {
+          // 忽略瀏覽器語音中斷異常
+        }
+      }
+    }
+
+    // 阻塞式語音朗讀：回傳 Promise，直到語音完全唸完才 resolve
+    function speak(text) {
+      stopSpeech();
+      const myToken = appState.speechToken;
+      appState.isSpeaking = true;
+      updateVoiceStatusPill('🔊 正在朗讀指示，請先聆聽...', true);
+
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window) || !text) {
+          appState.isSpeaking = false;
+          resolve();
+          return;
+        }
+
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(fallbackTimer);
+          if (appState.speechToken === myToken) {
+            appState.isSpeaking = false;
+          }
+          resolve();
+        };
+
+        // 依中文字數估算保底時間（避免部分平板瀏覽器未觸發 onend 事件）
+        const cleanChars = text.replace(/\s+/g, '').length;
+        const estimatedMs = Math.max(2400, Math.min(24000, cleanChars * 310 + 1400));
+        const fallbackTimer = setTimeout(finish, estimatedMs);
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = appState.voiceLang;
+          utter.rate = appState.speechRate;
+          utter.pitch = 1.02;
+          const selectedVoice = pickTraditionalChineseVoice();
+          if (selectedVoice) utter.voice = selectedVoice;
+
+          utter.onend = () => finish();
+          utter.onerror = () => finish();
+
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          finish();
+        }
+      });
+    }
+
+    // 非阻塞式短語音（用於游標停留在卡片上或進度更新時即時報讀）
+    function speakNonBlocking(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = appState.voiceLang;
+        utter.rate = Math.min(1.08, appState.speechRate + 0.08);
+        const selectedVoice = pickTraditionalChineseVoice();
+        if (selectedVoice) utter.voice = selectedVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // 忽略非阻塞語音異常
+      }
+    }
+
+    function lockTaskInteraction(statusLabel = '🔊 請先聆聽語音指示...') {
+      appState.interactionLocked = true;
+      appState.idleElapsedMs = 0;
+      clearShiningHints();
+      resetDwellState();
+      updateVoiceStatusPill(statusLabel, true);
+      document.querySelectorAll('.dwell-target').forEach((el) => {
+        el.classList.add('locked');
+      });
+    }
+
+    function unlockTaskInteraction() {
+      appState.interactionLocked = false;
+      appState.idleElapsedMs = 0;
+      updateVoiceStatusPill('👁️ 請注視目標完成任務', false);
+      document.querySelectorAll('.dwell-target').forEach((el) => {
+        el.classList.remove('locked');
+      });
+    }
+
+    // 確保語音完全朗讀完畢後，才解鎖學生互動並啟動 2 秒未觸碰計時
+    async function runPageInstructionThenUnlock(instructionText, hintText) {
+      appState.currentInstructionText = instructionText;
+      appState.currentHintText = hintText;
+      const myPage = appState.currentPage;
+      lockTaskInteraction('🔊 請先聆聽完整語音指示...');
+      await speak(instructionText);
+      if (appState.currentPage === myPage) {
+        unlockTaskInteraction();
+      }
+    }
+
+    /* ============================================================
+       4. 無障礙外觀設定、頂部導覽與預測徽章更新
+       ============================================================ */
+    function applyAccessibilitySettings() {
+      document.body.setAttribute('data-theme', appState.theme);
+      document.documentElement.style.setProperty('--ui-scale', String(appState.uiScale));
+      const cursorPx = Math.round(80 * appState.uiScale);
+      document.documentElement.style.setProperty('--cursor-size', `${cursorPx}px`);
+
+      const footerSec = document.getElementById('footer-dwell-sec');
+      if (footerSec) footerSec.textContent = formatSecChinese(appState.intersectSeconds);
+      saveProgressToStorage();
+    }
+
+    function updatePredictionBadge() {
+      const badge = document.getElementById('prediction-badge');
+      const val = document.getElementById('prediction-badge-value');
+      const brand = document.getElementById('app-brand-badge');
+      if (!badge || !val || !brand) return;
+
+      if (appState.prediction) {
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+        brand.classList.add('hidden');
+        val.textContent = appState.prediction === 'YES' ? '是（有重量）' : '否（沒有重量）';
+        val.style.color = appState.prediction === 'YES' ? 'var(--accent-yes)' : 'var(--accent-no)';
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+        brand.classList.remove('hidden');
+      }
+    }
+
+    function updateLessonNavBar() {
+      document.querySelectorAll('.lesson-step-btn').forEach((btn) => {
+        const stepNum = Number(btn.dataset.step);
+        const checkEl = btn.querySelector('.step-check');
+        btn.classList.toggle('active', appState.currentPage === stepNum);
+        const isDone = appState.completedPages.has(stepNum);
+        btn.classList.toggle('completed', isDone);
+        if (checkEl) {
+          checkEl.classList.toggle('hidden', !isDone);
+        }
+      });
+    }
+
+    function updateTopBarForPage(pageNum) {
+      const statusBar = document.getElementById('status-bar');
+      const pageInd = document.getElementById('page-indicator');
+      const repeatBtn = document.getElementById('btn-repeat-voice');
+      const settingsBtn = document.getElementById('btn-open-settings');
+
+      if (pageNum === 0) {
+        document.body.classList.remove('eye-cursor-active');
+        if (statusBar) statusBar.classList.add('hidden');
+        if (repeatBtn) repeatBtn.classList.add('hidden');
+        if (settingsBtn) settingsBtn.textContent = '🔬 返回實驗';
+      } else {
+        document.body.classList.add('eye-cursor-active');
+        if (statusBar) {
+          statusBar.classList.remove('hidden');
+          statusBar.classList.add('flex');
+        }
+        if (pageInd) pageInd.textContent = `第 ${pageNum} 頁 / 共 7 頁`;
+        if (repeatBtn) repeatBtn.classList.remove('hidden');
+        if (settingsBtn) settingsBtn.textContent = '⚙️ 設定';
+      }
+      updatePredictionBadge();
+      updateLessonNavBar();
+    }
+
+    /* ============================================================
+       5. 寫實科學器材 SVG 圖庫（氣球、打氣筒、天平）
+       ============================================================ */
+    function getUninflatedBalloonSVG() {
+      return `
+        <svg viewBox="0 0 240 200" class="w-56 h-48 sm:w-72 sm:h-60 overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="deflatedRubberGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+              <stop offset="0%" stop-color="#ff6b6b" />
+              <stop offset="50%" stop-color="#d62828" />
+              <stop offset="100%" stop-color="#8b0f0f" />
+            </linearGradient>
+          </defs>
+          <!-- 桌面投影 -->
+          <ellipse cx="122" cy="166" rx="82" ry="14" fill="rgba(0,0,0,0.42)" />
+          <!-- 扁平皺摺的未充氣橡膠氣球本體 -->
+          <path
+            d="M44 134
+               C42 116, 68 102, 106 105
+               C132 107, 152 100, 174 112
+               C192 122, 198 140, 182 152
+               C162 166, 128 164, 96 159
+               C68 155, 46 148, 44 134 Z"
+            fill="url(#deflatedRubberGrad)"
+            stroke="#4a0707"
+            stroke-width="3.5"
+          />
+          <!-- 氣球自然摺痕陰影與反光 -->
+          <path d="M68 124 C95 118, 128 128, 164 123" fill="none" stroke="#ff9e9e" stroke-width="4" stroke-linecap="round" opacity="0.65" />
+          <path d="M76 142 C106 148, 140 138, 168 144" fill="none" stroke="#630808" stroke-width="3.5" stroke-linecap="round" opacity="0.7" />
+          <!-- 氣球吹氣口頸部與捲邊 -->
+          <path d="M182 126 L204 122 L206 142 L182 140 Z" fill="#c91f1f" stroke="#4a0707" stroke-width="3" />
+          <rect x="202" y="119" width="9" height="26" rx="4.5" fill="#9e1414" stroke="#4a0707" stroke-width="2.5" />
+        </svg>
+      `;
+    }
+
+    function getFilledBalloonSVG() {
+      return `
+        <svg viewBox="0 0 220 260" class="w-48 h-56 sm:w-60 sm:h-68 overflow-visible float-anim" aria-hidden="true">
+          <defs>
+            <radialGradient id="filledRubberGrad" cx="35%" cy="30%" r="68%">
+              <stop offset="0%" stop-color="#ff9e8f" />
+              <stop offset="28%" stop-color="#ff4747" />
+              <stop offset="72%" stop-color="#cf1b1b" />
+              <stop offset="100%" stop-color="#800b0b" />
+            </radialGradient>
+          </defs>
+          <!-- 棉線 -->
+          <path d="M110 198 C104 218, 118 232, 108 254" fill="none" stroke="#d1d5db" stroke-width="3" stroke-linecap="round" />
+          <!-- 氣球本體 -->
+          <path
+            d="M110 22
+               C158 22, 188 60, 186 108
+               C184 148, 152 176, 118 190
+               L102 190
+               C68 176, 36 148, 34 108
+               C32 60, 62 22, 110 22 Z"
+            fill="url(#filledRubberGrad)"
+            stroke="#4a0707"
+            stroke-width="3.8"
+          />
+          <!-- 氣球打結處 -->
+          <path d="M102 190 L118 190 L122 200 L98 200 Z" fill="#b71c1c" stroke="#4a0707" stroke-width="2.8" />
+          <!-- 寫實表面高光 -->
+          <path d="M68 58 C56 76, 54 104, 64 124" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.72" />
+          <ellipse cx="78" cy="48" rx="6" ry="4" transform="rotate(-35 78 48)" fill="#ffffff" opacity="0.88" />
+        </svg>
+      `;
+    }
+
+    function getAirPumpSVG() {
+      return `
+        <svg viewBox="0 0 240 250" class="w-52 h-56 sm:w-64 sm:h-68 overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="pumpBarrelGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1d4ed8" />
+              <stop offset="35%" stop-color="#60a5fa" />
+              <stop offset="70%" stop-color="#2563eb" />
+              <stop offset="100%" stop-color="#1e3a8a" />
+            </linearGradient>
+            <linearGradient id="steelRodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#9ca3af" />
+              <stop offset="50%" stop-color="#f9fafb" />
+              <stop offset="100%" stop-color="#6b7280" />
+            </linearGradient>
+          </defs>
+
+          <!-- 地面投影 -->
+          <ellipse cx="105" cy="236" rx="76" ry="10" fill="rgba(0,0,0,0.45)" />
+
+          <!-- 可上下抽拉的 T 型手把與活塞桿 -->
+          <g id="pump-handle-group">
+            <rect x="98" y="34" width="14" height="68" fill="url(#steelRodGrad)" stroke="#1f2937" stroke-width="2" />
+            <!-- 防滑橡膠手把 -->
+            <rect x="52" y="18" width="106" height="20" rx="10" fill="#1f2937" stroke="#000000" stroke-width="2.5" />
+            <line x1="66" y1="20" x2="66" y2="36" stroke="#4b5563" stroke-width="2.5" />
+            <line x1="78" y1="20" x2="78" y2="36" stroke="#4b5563" stroke-width="2.5" />
+            <line x1="132" y1="20" x2="132" y2="36" stroke="#4b5563" stroke-width="2.5" />
+            <line x1="144" y1="20" x2="144" y2="36" stroke="#4b5563" stroke-width="2.5" />
+          </g>
+
+          <!-- 氣筒頂蓋 -->
+          <rect x="82" y="94" width="46" height="12" rx="4" fill="#374151" stroke="#111827" stroke-width="2.2" />
+
+          <!-- 金屬氣筒主體 -->
+          <rect x="85" y="106" width="40" height="112" rx="4" fill="url(#pumpBarrelGrad)" stroke="#0f172a" stroke-width="2.8" />
+
+          <!-- 氣壓錶 -->
+          <circle cx="138" cy="186" r="17" fill="#f8fafc" stroke="#1e293b" stroke-width="3.5" />
+          <line x1="138" y1="186" x2="146" y2="177" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="138" cy="186" r="2.5" fill="#0f172a" />
+
+          <!-- 腳踏底座 -->
+          <path d="M46 218 L164 218 L172 232 L38 232 Z" fill="#1f2937" stroke="#000000" stroke-width="2.5" />
+
+          <!-- 輸出橡膠氣管 -->
+          <path d="M125 208 C165 208, 178 164, 232 164" fill="none" stroke="#1f2937" stroke-width="9" stroke-linecap="round" />
+          <path d="M125 208 C165 208, 178 164, 232 164" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    function getBalanceScaleSVG(filledPlaced, emptyPlaced, tilted) {
+      const beamAngle = tilted ? -13 : 0;
+      const counterAngle = tilted ? 13 : 0;
+      return `
+        <svg viewBox="0 0 540 310" class="w-full max-w-[660px] h-auto overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="woodBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#78350f" />
+              <stop offset="50%" stop-color="#5c280a" />
+              <stop offset="100%" stop-color="#3b1704" />
+            </linearGradient>
+            <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#b45309" />
+              <stop offset="35%" stop-color="#fcd34d" />
+              <stop offset="70%" stop-color="#d97706" />
+              <stop offset="100%" stop-color="#92400e" />
+            </linearGradient>
+            <linearGradient id="steelPanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#9ca3af" />
+              <stop offset="50%" stop-color="#f3f4f6" />
+              <stop offset="100%" stop-color="#6b7280" />
+            </linearGradient>
+          </defs>
+
+          <!-- 實木底座 -->
+          <rect x="135" y="268" width="270" height="24" rx="8" fill="url(#woodBaseGrad)" stroke="#1c0a00" stroke-width="3" />
+          <rect x="160" y="254" width="220" height="16" rx="5" fill="#92400e" stroke="#1c0a00" stroke-width="2.5" />
+
+          <!-- 黃銅中柱 -->
+          <rect x="260" y="136" width="20" height="120" rx="4" fill="url(#brassGrad)" stroke="#451a03" stroke-width="2.5" />
+
+          <!-- 中央刻度盤 -->
+          <path d="M236 196 L304 196 L294 226 L246 226 Z" fill="#fef3c7" stroke="#451a03" stroke-width="2.5" />
+          <line x1="270" y1="199" x2="270" y2="222" stroke="#dc2626" stroke-width="2.5" />
+          <line x1="256" y1="201" x2="260" y2="220" stroke="#78350f" stroke-width="1.8" />
+          <line x1="284" y1="201" x2="280" y2="220" stroke="#78350f" stroke-width="1.8" />
+
+          <!-- 可旋轉橫樑與左右吊盤 -->
+          <g id="scale-beam-group" style="transform: rotate(${beamAngle}deg);">
+            <!-- 橫樑 -->
+            <rect x="88" y="140" width="364" height="12" rx="6" fill="url(#brassGrad)" stroke="#451a03" stroke-width="2.5" />
+            <!-- 左右校準螺母 -->
+            <rect x="74" y="137" width="14" height="18" rx="3" fill="#d97706" stroke="#451a03" stroke-width="2" />
+            <rect x="452" y="137" width="14" height="18" rx="3" fill="#d97706" stroke="#451a03" stroke-width="2" />
+
+            <!-- 指針 -->
+            <g id="scale-pointer">
+              <polygon points="270,146 264,214 270,222 276,214" fill="#dc2626" stroke="#450a0a" stroke-width="1.8" />
+            </g>
+
+            <!-- 中央支點軸承 -->
+            <circle cx="270" cy="146" r="13" fill="#fcd34d" stroke="#451a03" stroke-width="3" />
+            <circle cx="270" cy="146" r="5" fill="#451a03" />
+
+            <!-- 左側吊掛系統（放置已充氣氣球） -->
+            <g id="scale-left-hanger" style="transform: rotate(${counterAngle}deg);">
+              <line x1="105" y1="146" x2="56" y2="224" stroke="#d1d5db" stroke-width="2.5" />
+              <line x1="105" y1="146" x2="154" y2="224" stroke="#d1d5db" stroke-width="2.5" />
+              <line x1="105" y1="146" x2="105" y2="224" stroke="#9ca3af" stroke-width="2" />
+              <!-- 不鏽鋼托盤 -->
+              <path d="M44 224 Q105 244 166 224 Z" fill="url(#steelPanGrad)" stroke="#1f2937" stroke-width="2.5" />
+              ${
+                filledPlaced
+                  ? `
+                    <!-- 托盤上的已充氣氣球 -->
+                    <g transform="translate(53, 126)">
+                      <path d="M52 10 C82 10, 100 34, 98 64 C96 88, 76 104, 56 112 L48 112 C28 104, 8 88, 6 64 C4 34, 22 10, 52 10 Z" fill="#ef4444" stroke="#4a0707" stroke-width="3" />
+                      <path d="M26 32 C19 44, 18 62, 24 74" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7" />
+                    </g>
+                  `
+                  : `<text x="105" y="214" text-anchor="middle" fill="#fde047" font-size="14" font-weight="800">左托盤</text>`
+              }
+            </g>
+
+            <!-- 右側吊掛系統（放置未充氣氣球） -->
+            <g id="scale-right-hanger" style="transform: rotate(${counterAngle}deg);">
+              <line x1="435" y1="146" x2="386" y2="224" stroke="#d1d5db" stroke-width="2.5" />
+              <line x1="435" y1="146" x2="484" y2="224" stroke="#d1d5db" stroke-width="2.5" />
+              <line x1="435" y1="146" x2="435" y2="224" stroke="#9ca3af" stroke-width="2" />
+              <!-- 不鏽鋼托盤 -->
+              <path d="M374 224 Q435 244 496 224 Z" fill="url(#steelPanGrad)" stroke="#1f2937" stroke-width="2.5" />
+              ${
+                emptyPlaced
+                  ? `
+                    <!-- 托盤上的未充氣扁平氣球 -->
+                    <g transform="translate(384, 198)">
+                      <path d="M12 20 C12 10, 34 6, 62 9 C84 11, 94 18, 86 25 C74 32, 42 32, 18 28 C12 27, 12 23, 12 20 Z" fill="#dc2626" stroke="#4a0707" stroke-width="2.5" />
+                      <rect x="86" y="16" width="12" height="8" rx="3" fill="#991b1b" stroke="#4a0707" stroke-width="2" />
+                    </g>
+                  `
+                  : `<text x="435" y="214" text-anchor="middle" fill="#fde047" font-size="14" font-weight="800">右托盤</text>`
+              }
+            </g>
+          </g>
+        </svg>
+      `;
+    }
+
+    /* ============================================================
+       6. 頁面導覽與各頁互動邏輯（設定頁 + 第 1 至 7 頁）
+       ============================================================ */
+    function navigateToPage(pageNum) {
+      stopSpeech();
+      clearShiningHints();
+      resetDwellState();
+      appState.currentPage = pageNum;
+      if (pageNum >= 1) {
+        appState.hasStartedExperiment = true;
+        appState.previousPageBeforeSettings = pageNum;
+      }
+      updateTopBarForPage(pageNum);
+
+      const stage = document.getElementById('experiment-stage');
+      if (!stage) return;
+
+      switch (pageNum) {
+        case 0:
+          renderSettingsPage(stage);
+          break;
+        case 1:
+          renderPage1(stage);
+          break;
+        case 2:
+          renderPage2(stage);
+          break;
+        case 3:
+          renderPage3(stage);
+          break;
+        case 4:
+          renderPage4(stage);
+          break;
+        case 5:
+          renderPage5(stage);
+          break;
+        case 6:
+          renderPage6(stage);
+          break;
+        case 7:
+          renderPage7(stage);
+          break;
+        default:
+          renderPage1(stage);
+      }
+    }
+
+    /* ---------- 設定頁（第 0 頁）：顏色、大小、停留秒數、語音口音 ---------- */
+    function renderSettingsPage(stage) {
+      const themes = [
+        { id: 'yellow-black', name: '黑底黃字（高對比）', bg: '#000000', fg: '#ffd700' },
+        { id: 'white-navy', name: '深藍底白青字（護眼）', bg: '#071426', fg: '#00e5ff' },
+        { id: 'black-cream', name: '米黃底黑藍字（淺色）', bg: '#fffdf0', fg: '#0044cc' },
+        { id: 'green-black', name: '黑底螢光綠（極高對比）', bg: '#000000', fg: '#39ff14' }
+      ];
+
+      stage.innerHTML = `
+        <section class="w-full max-w-5xl mx-auto theme-surface rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
+          <div class="text-center space-y-2">
+            <h1 class="scalable-heading accent-text">無障礙實驗設定</h1>
+            <p class="scalable-body secondary-text">請依學生的視覺與操作需要調整畫面顏色、大小、注視停留秒數與語音口音。</p>
+          </div>
+
+          <!-- 1. 高對比色彩主題 -->
+          <div class="theme-card rounded-2xl p-5 space-y-3">
+            <h2 class="text-xl sm:text-2xl font-extrabold">1. 畫面高對比色彩</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${themes
+                .map(
+                  (t) => `
+                <button
+                  type="button"
+                  class="theme-choice-btn p-4 rounded-2xl border-4 font-extrabold text-lg flex items-center justify-between transition hover:scale-[1.02]"
+                  data-theme-id="${t.id}"
+                  style="background-color: ${t.bg}; color: ${t.fg}; border-color: ${appState.theme === t.id ? '#ffffff' : t.fg};"
+                >
+                  <span>${t.name}</span>
+                  <span>${appState.theme === t.id ? '✅ 已選用' : '選擇'}</span>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <!-- 2. 文字與目標大小 + 3. 停留觸發秒數 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="theme-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xl font-extrabold">2. 文字與圖像大小</h2>
+                <span id="setting-size-val" class="text-2xl font-black accent-text">${Math.round(appState.uiScale * 100)}%</span>
+              </div>
+              <input
+                id="setting-size-slider"
+                type="range"
+                min="0.85"
+                max="1.35"
+                step="0.05"
+                value="${appState.uiScale}"
+                class="w-full accessible-range"
+              />
+              <div class="flex justify-between text-sm secondary-text font-bold">
+                <span>85%（較小）</span>
+                <span>100%（標準）</span>
+                <span>135%（特大）</span>
+              </div>
+            </div>
+
+            <div class="theme-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xl font-extrabold">3. 眼睛停留觸發秒數</h2>
+                <span id="setting-dwell-val" class="text-2xl font-black accent-text">${formatSecChinese(appState.intersectSeconds)} 秒</span>
+              </div>
+              <input
+                id="setting-dwell-slider"
+                type="range"
+                min="1.0"
+                max="5.0"
+                step="0.5"
+                value="${appState.intersectSeconds}"
+                class="w-full accessible-range"
+              />
+              <div class="flex justify-between text-sm secondary-text font-bold">
+                <span>1.0 秒（快速）</span>
+                <span>2.5 秒</span>
+                <span>5.0 秒（穩定）</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 繁體中文語音選擇與測試 -->
+          <div class="theme-card rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="space-y-1">
+              <h2 class="text-xl font-extrabold">4. 繁體中文語音朗讀</h2>
+              <p class="text-base secondary-text">每頁會先完整讀完語音指示後，才開放目標互動。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                class="voice-lang-btn px-4 py-3 rounded-xl border-4 font-extrabold text-base"
+                data-lang="zh-HK"
+                style="background-color: ${appState.voiceLang === 'zh-HK' ? 'var(--accent-primary)' : 'var(--bg-main)'}; color: ${appState.voiceLang === 'zh-HK' ? '#000000' : 'var(--text-primary)'}; border-color: var(--border-color);"
+              >
+                廣東話（香港）
+              </button>
+              <button
+                type="button"
+                class="voice-lang-btn px-4 py-3 rounded-xl border-4 font-extrabold text-base"
+                data-lang="zh-TW"
+                style="background-color: ${appState.voiceLang === 'zh-TW' ? 'var(--accent-primary)' : 'var(--bg-main)'}; color: ${appState.voiceLang === 'zh-TW' ? '#000000' : 'var(--text-primary)'}; border-color: var(--border-color);"
+              >
+                國語（台灣）
+              </button>
+              <button
+                id="btn-test-voice"
+                type="button"
+                class="px-4 py-3 rounded-xl border-4 font-extrabold text-base"
+                style="background-color: var(--bg-surface); border-color: var(--accent-secondary); color: var(--accent-secondary);"
+              >
+                🔊 測試語音
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部操作按鈕 -->
+          <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <button
+              id="btn-start-experiment"
+              type="button"
+              class="px-8 py-4 rounded-2xl border-4 font-black text-2xl shadow-xl transition hover:scale-105 active:scale-95"
+              style="background-color: var(--accent-yes); border-color: var(--text-primary); color: #000000;"
+            >
+              🚀 ${appState.hasStartedExperiment ? '繼續實驗（第 ' + appState.previousPageBeforeSettings + ' 頁）' : '開始實驗（第 1 頁）'}
+            </button>
+            <button
+              id="btn-reset-progress"
+              type="button"
+              class="px-6 py-4 rounded-2xl border-4 font-extrabold text-lg transition hover:scale-105 active:scale-95"
+              style="background-color: var(--bg-card); border-color: var(--accent-no); color: var(--accent-no);"
+            >
+              🔄 重設全部實驗進度
+            </button>
+          </div>
+        </section>
+      `;
+
+      // 綁定主題按鈕
+      stage.querySelectorAll('.theme-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.theme = btn.dataset.themeId;
+          applyAccessibilitySettings();
+          renderSettingsPage(stage);
+        });
+      });
+
+      // 綁定大小滑桿
+      const sizeSlider = document.getElementById('setting-size-slider');
+      const sizeVal = document.getElementById('setting-size-val');
+      if (sizeSlider) {
+        sizeSlider.addEventListener('input', () => {
+          appState.uiScale = parseFloat(sizeSlider.value);
+          if (sizeVal) sizeVal.textContent = `${Math.round(appState.uiScale * 100)}%`;
+          applyAccessibilitySettings();
+        });
+      }
+
+      // 綁定停留秒數滑桿
+      const dwellSlider = document.getElementById('setting-dwell-slider');
+      const dwellVal = document.getElementById('setting-dwell-val');
+      if (dwellSlider) {
+        dwellSlider.addEventListener('input', () => {
+          appState.intersectSeconds = parseFloat(dwellSlider.value);
+          if (dwellVal) dwellVal.textContent = `${formatSecChinese(appState.intersectSeconds)} 秒`;
+          applyAccessibilitySettings();
+        });
+      }
+
+      // 綁定語音口音切換
+      stage.querySelectorAll('.voice-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.voiceLang = btn.dataset.lang;
+          saveProgressToStorage();
+          renderSettingsPage(stage);
+          speakNonBlocking('你好，這是空氣有重量科學實驗的語音提示。');
+        });
+      });
+
+      // 測試語音按鈕
+      const testBtn = document.getElementById('btn-test-voice');
+      if (testBtn) {
+        testBtn.addEventListener('click', () => {
+          speakNonBlocking('你好！請把眼睛游標移到目標上並停留。');
+        });
+      }
+
+      // 開始 / 繼續實驗
+      const startBtn = document.getElementById('btn-start-experiment');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          SoundFX.playSuccess();
+          const targetPage = appState.hasStartedExperiment ? appState.previousPageBeforeSettings : 1;
+          navigateToPage(targetPage);
+        });
+      }
+
+      // 重設進度
+      const resetBtn = document.getElementById('btn-reset-progress');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          resetExperimentData();
+          showToast('✅ 已重設全部實驗進度與預測紀錄');
+          speakNonBlocking('已重設全部實驗進度。');
+          renderSettingsPage(stage);
+        });
+      }
+    }
+
+    /* ---------- 第 1 頁：找出還未吹氣的氣球 ---------- */
+    function renderPage1(stage) {
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-6">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-5">
+            <h1 class="scalable-heading accent-text">第 1 頁：觀察未吹氣的氣球</h1>
+            <p class="scalable-body mt-2">
+              請把眼睛游標移到畫面中央<strong>還未吹氣的氣球</strong>上，並停留 <strong class="accent-text">${secStr} 秒</strong>。
+            </p>
+          </div>
+
+          <div
+            id="p1-balloon-target"
+            class="dwell-target locked theme-card p-8 sm:p-12 flex flex-col items-center justify-center shadow-2xl w-full max-w-2xl min-h-[340px] sm:min-h-[400px]"
+            data-target-id="p1-balloon"
+            data-hover-speech="還未吹氣的氣球。請保持停留。"
+            style="border-width: 7px;"
+          >
+            <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+            <div class="scalable-svg-box">
+              ${getUninflatedBalloonSVG()}
+            </div>
+            <div class="scalable-target-label mt-4 accent-text">還未吹氣的氣球</div>
+            <div class="dwell-progress-bar"></div>
+          </div>
+        </section>
+      `;
+
+      runPageInstructionThenUnlock(
+        `第 1 頁。畫面上有一個還未吹氣的氣球。請你把眼睛游標移到這個未吹氣的氣球上，並停留 ${secStr} 秒。`,
+        `提示：請把眼睛游標移到畫面中央正在發光的未吹氣氣球上！`
+      );
+    }
+
+    async function handlePage1Complete() {
+      lockTaskInteraction('🎉 完成第 1 頁！');
+      appState.completedPages.add(1);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+      showToast('🎉 做得好！你找出了一個還未吹氣的氣球。');
+      await speak('做得好！你找出了一個還未吹氣的氣球。現在我們自動前往第 2 頁。');
+      if (appState.currentPage === 1) navigateToPage(2);
+    }
+
+    /* ---------- 第 2 頁：預測空氣有沒有重量（是 / 否卡片） ---------- */
+    function renderPage2(stage) {
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-5">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-4">
+            <h1 class="scalable-heading accent-text">第 2 頁：做預測 — 空氣有重量嗎？</h1>
+            <p class="scalable-body mt-2">
+              你認為<strong>空氣有重量嗎？</strong>請把眼睛游標移到「是」或「否」卡片上並停留 <strong class="accent-text">${secStr} 秒</strong>。
+            </p>
+          </div>
+
+          <div class="w-full flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+            <!-- 「是」卡片 -->
+            <div
+              class="dwell-target locked theme-card p-8 flex flex-col items-center justify-center shadow-2xl min-h-[320px] sm:min-h-[380px]"
+              data-target-id="p2-yes"
+              data-hover-tone="yes"
+              data-hover-speech="你正在選擇：是，空氣有重量。"
+              style="border-color: var(--accent-yes); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-7xl sm:text-8xl mb-3" aria-hidden="true">⭕</div>
+              <div class="scalable-target-label" style="color: var(--accent-yes);">是</div>
+              <div class="scalable-body mt-2 font-bold">空氣有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+
+            <!-- 「否」卡片 -->
+            <div
+              class="dwell-target locked theme-card p-8 flex flex-col items-center justify-center shadow-2xl min-h-[320px] sm:min-h-[380px]"
+              data-target-id="p2-no"
+              data-hover-tone="no"
+              data-hover-speech="你正在選擇：否，空氣沒有重量。"
+              style="border-color: var(--accent-no); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-7xl sm:text-8xl mb-3" aria-hidden="true">❌</div>
+              <div class="scalable-target-label" style="color: var(--accent-no);">否</div>
+              <div class="scalable-body mt-2 font-bold">空氣沒有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      runPageInstructionThenUnlock(
+        `第 2 頁。請你預測一下，空氣有重量嗎？畫面上有兩張卡片，左邊是「是，空氣有重量」，右邊是「否，空氣沒有重量」。請把眼睛游標移到其中一張卡片上並停留 ${secStr} 秒。`,
+        `提示：請把眼睛游標移到發光的「是」或「否」卡片上，並停留 ${secStr} 秒做出你的預測！`
+      );
+    }
+
+    async function handlePage2Selection(choice) {
+      lockTaskInteraction('📌 已記錄你的預測！');
+      appState.prediction = choice;
+      appState.completedPages.add(2);
+      saveProgressToStorage();
+      updatePredictionBadge();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+
+      const labelZh = choice === 'YES' ? '是，空氣有重量' : '否，空氣沒有重量';
+      showToast(`📌 已將你的預測「${labelZh}」記錄在左上角！`);
+      await speak(`你選擇了：${labelZh}。系統已經把你的預測記錄在左上角。現在前往第 3 頁。`);
+      if (appState.currentPage === 2) navigateToPage(3);
+    }
+
+    /* ---------- 第 3 頁：回顧預測並準備測試實驗 ---------- */
+    function renderPage3(stage) {
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      const predText = appState.prediction
+        ? appState.prediction === 'YES'
+          ? '是（空氣有重量）'
+          : '否（空氣沒有重量）'
+        : '尚未進行第 2 頁預測（可隨時從上方第 2 步補做）';
+
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-6">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-5 space-y-3">
+            <h1 class="scalable-heading accent-text">第 3 頁：準備驗證你的預測</h1>
+            <p class="scalable-body">
+              左上角已記錄你的預測：<strong class="accent-text">${predText}</strong>。
+            </p>
+            <p class="scalable-body secondary-text">
+              接下來我們要用打氣筒為氣球打氣，再用天平來比較重量。請注視下方按鈕停留 <strong class="accent-text">${secStr} 秒</strong>開始打氣！
+            </p>
+          </div>
+
+          <div
+            id="p3-next-target"
+            class="dwell-target locked theme-card p-8 sm:p-12 flex flex-col items-center justify-center shadow-2xl w-full max-w-2xl min-h-[300px]"
+            data-target-id="p3-continue"
+            data-hover-speech="前往第 4 頁，開始用打氣筒為氣球打氣。"
+            style="border-color: var(--accent-primary); border-width: 7px;"
+          >
+            <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+            <div class="text-7xl sm:text-8xl mb-3" aria-hidden="true">🧪</div>
+            <div class="scalable-target-label accent-text">開始充氣測試</div>
+            <div class="scalable-body mt-2">停留 ${secStr} 秒前往第 4 頁</div>
+            <div class="dwell-progress-bar"></div>
+          </div>
+        </section>
+      `;
+
+      const spokenPred = appState.prediction
+        ? `你剛才的預測是：${predText}。`
+        : `你目前還沒有在第 2 頁做預測，如果老師需要，也可以隨時點選上方第 2 步返回預測。`;
+
+      runPageInstructionThenUnlock(
+        `第 3 頁。${spokenPred}現在我們準備用打氣筒把空氣打進氣球裡面，來驗證空氣有沒有重量。請把眼睛游標移到中央的「開始充氣測試」按鈕上並停留 ${secStr} 秒。`,
+        `提示：請把眼睛游標移到中央發光的「開始充氣測試」按鈕上並停留 ${secStr} 秒！`
+      );
+    }
+
+    async function handlePage3Continue() {
+      lockTaskInteraction('➡️ 前往第 4 頁...');
+      appState.completedPages.add(3);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+      await speak('好的，我們現在前往第 4 頁，準備為氣球打氣。');
+      if (appState.currentPage === 3) navigateToPage(4);
+    }
+
+    /* ---------- 第 4 頁：使用寫實打氣筒為氣球打氣（支援分段累計進度） ---------- */
+    function renderPage4(stage) {
+      appState.pumpElapsedMs = 0;
+      appState.lastAnnouncedPumpPct = 0;
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-5">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-4">
+            <h1 class="scalable-heading accent-text">第 4 頁：用打氣筒把空氣打進氣球</h1>
+            <p class="scalable-body mt-2">
+              請把眼睛游標移到左邊的<strong>打氣筒</strong>上累積停留共 <strong class="accent-text">${secStr} 秒</strong>，把空氣打進氣球裡面（進度會自動記錄，可分段完成）！
+            </p>
+          </div>
+
+          <div class="w-full flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+            <!-- 互動目標：寫實打氣筒 -->
+            <div
+              id="p4-pump-target"
+              class="dwell-target locked theme-card p-6 sm:p-10 flex flex-col items-center justify-center shadow-2xl min-h-[340px] sm:min-h-[420px]"
+              data-target-id="p4-pump"
+              data-hover-speech="打氣筒。請保持停留，把空氣打進氣球裡。"
+              style="border-color: var(--accent-primary); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="scalable-svg-box">
+                ${getAirPumpSVG()}
+              </div>
+              <div class="scalable-target-label mt-3 accent-text">打氣筒</div>
+              <div id="p4-pump-pct" class="scalable-body secondary-text font-extrabold mt-1">充氣進度：0%</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+
+            <!-- 即時膨脹的寫實氣球顯示區 -->
+            <div class="theme-surface rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center min-h-[340px] sm:min-h-[420px] relative">
+              <div class="text-base sm:text-lg tracking-wider font-extrabold secondary-text mb-2">氣球狀態</div>
+              <div id="p4-balloon-visual" class="w-full flex items-center justify-center min-h-[240px]">
+                <svg viewBox="0 0 240 230" class="w-64 h-64 sm:w-80 sm:h-76 overflow-visible">
+                  <defs>
+                    <radialGradient id="liveInflateGrad" cx="35%" cy="32%" r="68%">
+                      <stop offset="0%" stop-color="#ff9a8b" />
+                      <stop offset="25%" stop-color="#ff4d4d" />
+                      <stop offset="68%" stop-color="#d61f1f" />
+                      <stop offset="100%" stop-color="#8b0e0e" />
+                    </radialGradient>
+                  </defs>
+                  <!-- 連接打氣筒的氣管與黃銅氣嘴 -->
+                  <path d="M2 146 L46 146" stroke="#1f2937" stroke-width="10" stroke-linecap="round" />
+                  <path d="M2 146 L46 146" stroke="#6b7280" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" />
+                  <rect x="40" y="140" width="16" height="12" rx="3" fill="#f59e0b" stroke="#451a03" stroke-width="2" />
+
+                  <!-- 隨停留時間即時膨脹的真實氣球（從扁平到圓潤飽滿） -->
+                  <g id="p4-inflating-group" style="transform-origin: 58px 146px; transform: scale(0.42, 0.25); transition: transform 0.08s linear;">
+                    <!-- 氣球嘴部接頭 -->
+                    <rect x="52" y="137" width="12" height="18" rx="4" fill="#b71c1c" stroke="#4a0707" stroke-width="2.5" />
+                    <!-- 膨脹氣球本體（向右充氣膨脹） -->
+                    <path
+                      d="M62 142
+                         C78 106, 114 66, 158 68
+                         C204 70, 232 104, 232 146
+                         C232 188, 204 222, 158 224
+                         C114 226, 78 186, 62 150 Z"
+                      fill="url(#liveInflateGrad)"
+                      stroke="#4a0707"
+                      stroke-width="4"
+                    />
+                    <!-- 真實表面光澤反射 -->
+                    <path d="M112 96 C132 82, 162 80, 184 92" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.72" />
+                    <ellipse cx="102" cy="108" rx="6" ry="4" transform="rotate(-35 102 108)" fill="#ffffff" opacity="0.85" />
+                  </g>
+                </svg>
+              </div>
+              <div id="p4-balloon-status" class="scalable-target-label mt-2">還未充氣</div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      runPageInstructionThenUnlock(
+        `第 4 頁。畫面上左邊有一個打氣筒，右邊有一個未吹氣的氣球。請你把眼睛游標移到打氣筒上累積停留共 ${secStr} 秒，把空氣打進氣球裡面。系統會自動記錄你的充氣進度，你可以分段注視直到充滿百分之百。`,
+        `提示：請把眼睛游標移到左邊正在發光的打氣筒上，進度會自動累加直到充滿氣球！`
+      );
+    }
+
+    function updatePage4InflationVisual(progressRatio, isIntersecting) {
+      const handleGroup = document.getElementById('pump-handle-group');
+      const inflateGroup = document.getElementById('p4-inflating-group');
+      const pctText = document.getElementById('p4-pump-pct');
+      const statusText = document.getElementById('p4-balloon-status');
+      const pumpBar = document.querySelector('#p4-pump-target .dwell-progress-bar');
+
+      const pct = Math.round(progressRatio * 100);
+
+      if (handleGroup) {
+        if (isIntersecting) handleGroup.classList.add('pumping-handle');
+        else handleGroup.classList.remove('pumping-handle');
+      }
+      if (inflateGroup) {
+        const sx = 0.42 + progressRatio * 0.58;
+        const sy = 0.25 + progressRatio * 0.75;
+        inflateGroup.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+      }
+      if (pumpBar) {
+        pumpBar.style.width = `${(progressRatio * 100).toFixed(1)}%`;
+      }
+      if (pctText) {
+        if (pct >= 100) {
+          pctText.textContent = '充氣進度：100%（已完成）';
+        } else if (!isIntersecting && pct > 0) {
+          pctText.textContent = `已記錄進度：${pct}%（再次注視可繼續充氣）`;
+        } else {
+          pctText.textContent = `充氣進度：${pct}%`;
+        }
+      }
+      if (statusText) {
+        statusText.textContent = progressRatio >= 1
+          ? '🎈 已充滿空氣！'
+          : isIntersecting
+            ? `💨 正在充氣中（${pct}%）...`
+            : progressRatio > 0
+              ? `🎈 已充氣 ${pct}%（進度已記錄）`
+              : '還未充氣';
+      }
+    }
+
+    async function handlePage4Complete() {
+      lockTaskInteraction('🎈 氣球已充滿空氣！');
+      appState.pumpElapsedMs = appState.intersectSeconds * 1000;
+      updatePage4InflationVisual(1, false);
+      appState.completedPages.add(4);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+      showToast('🎉 做得好！你已經把空氣打進氣球裡面了。');
+      await speak('做得好！你已經把空氣打進氣球裡面了。現在我們自動前往第 5 頁。');
+      if (appState.currentPage === 4) navigateToPage(5);
+    }
+
+    /* ---------- 第 5 頁：將已充氣與未充氣氣球分別放到天平兩邊並模擬秤重 ---------- */
+    function renderPage5(stage) {
+      appState.filledOnScale = false;
+      appState.emptyOnScale = false;
+      appState.scaleSimulated = false;
+      const secStr = formatSecChinese(appState.intersectSeconds);
+
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-4">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-4">
+            <h1 class="scalable-heading accent-text">第 5 頁：用天平比較兩個氣球的重量</h1>
+            <p id="p5-instruction-text" class="scalable-body mt-1">
+              請分別把眼睛游標移到<strong>已充氣氣球</strong>和<strong>未充氣氣球</strong>上各停留 <strong class="accent-text">${secStr} 秒</strong>，將它們放到天平的兩邊。
+            </p>
+          </div>
+
+          <div class="w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- 左側互動目標：已充氣氣球 -->
+            <div
+              id="p5-filled-target"
+              class="lg:col-span-3 dwell-target locked theme-card p-4 sm:p-6 flex flex-col items-center justify-center shadow-xl min-h-[260px]"
+              data-target-id="p5-filled"
+              data-hover-speech="已充氣的氣球。請保持停留，把它放到天平左邊。"
+              style="border-color: var(--accent-primary); border-width: 6px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div id="p5-filled-slot" class="scalable-svg-box">
+                ${getFilledBalloonSVG()}
+              </div>
+              <div id="p5-filled-label" class="scalable-target-label mt-2 accent-text">已充氣氣球</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+
+            <!-- 中央寫實天平模擬區 -->
+            <div class="lg:col-span-6 theme-surface rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center min-h-[300px]">
+              <div class="text-lg sm:text-xl font-extrabold secondary-text mb-1">天平實驗台</div>
+              <div id="p5-scale-container" class="w-full flex items-center justify-center">
+                ${getBalanceScaleSVG(false, false, false)}
+              </div>
+              <div id="p5-scale-status" class="scalable-body font-extrabold accent-text mt-2">
+                請將兩個氣球分別放到天平的左盤和右盤
+              </div>
+            </div>
+
+            <!-- 右側互動目標：未充氣氣球 -->
+            <div
+              id="p5-empty-target"
+              class="lg:col-span-3 dwell-target locked theme-card p-4 sm:p-6 flex flex-col items-center justify-center shadow-xl min-h-[260px]"
+              data-target-id="p5-empty"
+              data-hover-speech="未充氣的氣球。請保持停留，把它放到天平右邊。"
+              style="border-color: var(--accent-secondary); border-width: 6px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div id="p5-empty-slot" class="scalable-svg-box">
+                ${getUninflatedBalloonSVG()}
+              </div>
+              <div id="p5-empty-label" class="scalable-target-label mt-2 secondary-text">未充氣氣球</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      runPageInstructionThenUnlock(
+        `第 5 頁。畫面上左邊有第 4 頁充滿空氣的氣球，右邊有一個未充氣的氣球，中間有一個天平。請你分別把眼睛游標移到兩個氣球上各停留 ${secStr} 秒，把它們放到天平的兩邊。`,
+        `提示：請把眼睛游標移到發光的氣球上並停留 ${secStr} 秒，把它放到天平的托盤上！`
+      );
+    }
+
+    async function handlePage5PlaceBalloon(type) {
+      if (type === 'filled' && appState.filledOnScale) return;
+      if (type === 'empty' && appState.emptyOnScale) return;
+
+      lockTaskInteraction('⚖️ 正在把氣球放到天平上...');
+      SoundFX.playSuccess();
+
+      if (type === 'filled') {
+        appState.filledOnScale = true;
+        const card = document.getElementById('p5-filled-target');
+        const slot = document.getElementById('p5-filled-slot');
+        const label = document.getElementById('p5-filled-label');
+        if (card) {
+          card.dataset.completed = 'true';
+          card.style.opacity = '0.5';
+        }
+        if (slot) slot.innerHTML = `<div class="text-6xl py-8" aria-hidden="true">✅</div>`;
+        if (label) label.textContent = '已放到天平左盤';
+      } else {
+        appState.emptyOnScale = true;
+        const card = document.getElementById('p5-empty-target');
+        const slot = document.getElementById('p5-empty-slot');
+        const label = document.getElementById('p5-empty-label');
+        if (card) {
+          card.dataset.completed = 'true';
+          card.style.opacity = '0.5';
+        }
+        if (slot) slot.innerHTML = `<div class="text-6xl py-8" aria-hidden="true">✅</div>`;
+        if (label) label.textContent = '已放到天平右盤';
+      }
+
+      const scaleContainer = document.getElementById('p5-scale-container');
+      if (scaleContainer) {
+        scaleContainer.innerHTML = getBalanceScaleSVG(appState.filledOnScale, appState.emptyOnScale, false);
+      }
+
+      // 若兩個氣球都已放上天平，模擬天平傾向較重的已充氣氣球那一邊
+      if (appState.filledOnScale && appState.emptyOnScale) {
+        await simulateBalanceScale();
+      } else {
+        const remainingName = !appState.filledOnScale ? '左邊的已充氣氣球' : '右邊的未充氣氣球';
+        const statusEl = document.getElementById('p5-scale-status');
+        if (statusEl) statusEl.textContent = `已放好一個！請繼續注視${remainingName}`;
+        await speak(`很好！已放到天平上。現在請注視${remainingName}，把它放到天平的另一邊。`);
+        if (appState.currentPage === 5) {
+          unlockTaskInteraction();
+        }
+      }
+    }
+
+    async function simulateBalanceScale() {
+      appState.scaleSimulated = true;
+      const statusEl = document.getElementById('p5-scale-status');
+      if (statusEl) {
+        statusEl.textContent = '⚖️ 正在比較重量：已充氣氣球那一邊向下傾斜！';
+      }
+
+      await speak('兩個氣球都放到天平兩邊了，現在開始觀察天平的變化。');
+      SoundFX.playScaleTilt();
+
+      const beamGroup = document.getElementById('scale-beam-group');
+      const leftHanger = document.getElementById('scale-left-hanger');
+      const rightHanger = document.getElementById('scale-right-hanger');
+      if (beamGroup) beamGroup.style.transform = 'rotate(-13deg)';
+      if (leftHanger) leftHanger.style.transform = 'rotate(13deg)';
+      if (rightHanger) rightHanger.style.transform = 'rotate(13deg)';
+
+      showToast('⚖️ 已充氣的氣球比未充氣的氣球更重，天平向左傾斜！');
+      await new Promise((r) => setTimeout(r, 1400));
+
+      appState.completedPages.add(5);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      await speak('看！放了已充氣氣球的那一邊向下傾斜了，表示充滿空氣的氣球比沒有充氣的氣球重。現在我們前往第 6 頁。');
+      if (appState.currentPage === 5) navigateToPage(6);
+    }
+
+    /* ---------- 第 6 頁：根據實驗結果回答問題（是 / 否卡片） ---------- */
+    function renderPage6(stage) {
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-4">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-4 space-y-2">
+            <h1 class="scalable-heading accent-text">第 6 頁：根據實驗結果回答</h1>
+            <p class="scalable-body">
+              <strong>實驗結果：</strong>天平上「已充氣的氣球」向下傾斜，比「未充氣的氣球」更重。
+            </p>
+            <p class="scalable-body secondary-text font-extrabold">
+              根據這個實驗結果，空氣有重量嗎？請注視「是」或「否」卡片停留 <strong class="accent-text">${secStr} 秒</strong>。
+            </p>
+          </div>
+
+          <div class="w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- 左側「是」卡片 -->
+            <div
+              class="lg:col-span-4 dwell-target locked theme-card p-6 flex flex-col items-center justify-center shadow-2xl min-h-[300px]"
+              data-target-id="p6-yes"
+              data-hover-tone="yes"
+              data-hover-speech="你正在選擇：是，空氣有重量。"
+              style="border-color: var(--accent-yes); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-6xl sm:text-7xl mb-2" aria-hidden="true">⭕</div>
+              <div class="scalable-target-label" style="color: var(--accent-yes);">是</div>
+              <div class="scalable-body mt-1 font-bold">空氣有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+
+            <!-- 中央結果重溫圖 -->
+            <div class="lg:col-span-4 theme-surface rounded-3xl p-4 flex flex-col items-center justify-center">
+              <div class="text-base font-extrabold secondary-text mb-1">實驗結果重溫</div>
+              ${getBalanceScaleSVG(true, true, true)}
+              <div class="text-base sm:text-lg font-extrabold accent-text mt-1">已充氣氣球較重（向下傾）</div>
+            </div>
+
+            <!-- 右側「否」卡片 -->
+            <div
+              class="lg:col-span-4 dwell-target locked theme-card p-6 flex flex-col items-center justify-center shadow-2xl min-h-[300px]"
+              data-target-id="p6-no"
+              data-hover-tone="no"
+              data-hover-speech="你正在選擇：否，空氣沒有重量。"
+              style="border-color: var(--accent-no); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-6xl sm:text-7xl mb-2" aria-hidden="true">❌</div>
+              <div class="scalable-target-label" style="color: var(--accent-no);">否</div>
+              <div class="scalable-body mt-1 font-bold">空氣沒有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      runPageInstructionThenUnlock(
+        `第 6 頁。實驗結果顯示，在天平上，充滿空氣的氣球比未充氣的氣球重，所以天平向已充氣氣球那一邊傾斜。根據這個實驗結果，空氣有重量嗎？請把眼睛游標移到「是」或「否」卡片上並停留 ${secStr} 秒。`,
+        `提示：根據天平傾斜的結果，請把眼睛游標移到發光的「是」或「否」卡片上並停留 ${secStr} 秒！`
+      );
+    }
+
+    async function handlePage6Selection(choice) {
+      lockTaskInteraction('✅ 已記錄第 6 頁答案...');
+      appState.page6Answer = choice;
+      appState.completedPages.add(6);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+
+      const labelZh = choice === 'YES' ? '是，空氣有重量' : '否，空氣沒有重量';
+      await speak(`你選擇了：${labelZh}。現在我們前往最後一頁，第 7 頁，把你的預測和實驗結果做對照。`);
+      if (appState.currentPage === 6) navigateToPage(7);
+    }
+
+    /* ---------- 第 7 頁：對照預測與實驗結果，再次確認最終結論 ---------- */
+    function renderPage7(stage) {
+      const secStr = formatSecChinese(appState.intersectSeconds);
+      const predDisplay = appState.prediction
+        ? appState.prediction === 'YES'
+          ? '是（有重量）'
+          : '否（沒有重量）'
+        : '尚未記錄預測';
+
+      stage.innerHTML = `
+        <section class="stage-fill text-center gap-4">
+          <div class="w-full max-w-5xl theme-surface rounded-2xl px-6 py-4 space-y-2">
+            <h1 class="scalable-heading accent-text">第 7 頁：對照預測與實驗結果</h1>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="theme-card rounded-2xl p-3">
+                <div class="text-sm sm:text-base secondary-text font-bold">📌 你在實驗前的預測</div>
+                <div class="text-xl sm:text-2xl font-black accent-text mt-1">${predDisplay}</div>
+              </div>
+              <div class="theme-card rounded-2xl p-3">
+                <div class="text-sm sm:text-base secondary-text font-bold">⚖️ 天平實驗的結果</div>
+                <div class="text-xl sm:text-2xl font-black mt-1" style="color: var(--accent-yes);">是（已充氣氣球較重）</div>
+              </div>
+            </div>
+            <p class="scalable-body font-extrabold pt-1">
+              對照預測與結果後，請再次選擇：<strong>空氣有重量嗎？</strong>（停留 <strong class="accent-text">${secStr} 秒</strong>）
+            </p>
+          </div>
+
+          <div id="p7-cards-grid" class="w-full flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+            <!-- 「是」卡片 -->
+            <div
+              class="dwell-target locked theme-card p-8 flex flex-col items-center justify-center shadow-2xl min-h-[290px]"
+              data-target-id="p7-yes"
+              data-hover-tone="yes"
+              data-hover-speech="最終結論選擇：是，空氣有重量。"
+              style="border-color: var(--accent-yes); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-7xl sm:text-8xl mb-2" aria-hidden="true">⭕</div>
+              <div class="scalable-target-label" style="color: var(--accent-yes);">是</div>
+              <div class="scalable-body mt-1 font-bold">空氣有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+
+            <!-- 「否」卡片 -->
+            <div
+              class="dwell-target locked theme-card p-8 flex flex-col items-center justify-center shadow-2xl min-h-[290px]"
+              data-target-id="p7-no"
+              data-hover-tone="no"
+              data-hover-speech="最終結論選擇：否，空氣沒有重量。"
+              style="border-color: var(--accent-no); border-width: 7px;"
+            >
+              <div class="shimmer-mask"><div class="shimmer-beam"></div></div>
+              <div class="text-7xl sm:text-8xl mb-2" aria-hidden="true">❌</div>
+              <div class="scalable-target-label" style="color: var(--accent-no);">否</div>
+              <div class="scalable-body mt-1 font-bold">空氣沒有重量</div>
+              <div class="dwell-progress-bar"></div>
+            </div>
+          </div>
+
+          <div id="p7-summary-banner" class="hidden w-full max-w-4xl theme-surface rounded-3xl p-6 space-y-4">
+            <div id="p7-summary-text" class="scalable-body font-extrabold"></div>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+              <button
+                id="btn-restart-all"
+                type="button"
+                class="px-7 py-3.5 rounded-2xl border-4 font-black text-xl transition hover:scale-105"
+                style="background-color: var(--accent-primary); border-color: var(--text-primary); color: #000000;"
+              >
+                🔄 重新開始實驗
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+
+      const spokenCompare = appState.prediction
+        ? `你一開始的預測是：${predDisplay}。而天平實驗的結果顯示：充滿空氣的氣球比較重，代表空氣有重量。`
+        : `天平實驗的結果顯示：充滿空氣的氣球比較重，代表空氣有重量。`;
+
+      runPageInstructionThenUnlock(
+        `第 7 頁。${spokenCompare}現在請你對照預測和實驗結果，再次選擇：空氣有重量嗎？請把眼睛游標移到「是」或「否」卡片上並停留 ${secStr} 秒。`,
+        `提示：請把眼睛游標移到發光的「是」或「否」卡片上，完成最後的結論選擇！`
+      );
+    }
+
+    async function handlePage7Selection(choice) {
+      lockTaskInteraction('🏆 實驗全部完成！');
+      appState.page7Answer = choice;
+      appState.completedPages.add(7);
+      saveProgressToStorage();
+      updateLessonNavBar();
+      SoundFX.playSuccess();
+
+      const banner = document.getElementById('p7-summary-banner');
+      const summaryText = document.getElementById('p7-summary-text');
+      const cardsGrid = document.getElementById('p7-cards-grid');
+
+      const isCorrect = choice === 'YES';
+      const feedbackMsg = isCorrect
+        ? '🎉 太棒了！你答對了！實驗證明「空氣是有重量的」，所以充滿空氣的氣球會把天平壓得更低。'
+        : '💡 謝謝你的回答！讓我們再看一次天平的結果：充滿空氣的氣球向下傾斜，這證明了「空氣是有重量的」。';
+
+      if (cardsGrid) cardsGrid.classList.add('hidden');
+      if (banner && summaryText) {
+        summaryText.textContent = feedbackMsg;
+        banner.classList.remove('hidden');
+      }
+
+      const restartBtn = document.getElementById('btn-restart-all');
+      if (restartBtn) {
+        restartBtn.addEventListener('click', () => {
+          resetExperimentData();
+          navigateToPage(1);
+        });
+      }
+
+      showToast('🏆 恭喜完成「空氣有重量」全部科學實驗！');
+      await speak(`${feedbackMsg} 恭喜你完成了整個空氣有重量科學實驗！`);
+      updateVoiceStatusPill('🏆 實驗已完成！', false);
+    }
+
+    /* ============================================================
+       7. 眼睛游標停留偵測與 2 秒未觸碰閃耀／語音提示引擎
+       ============================================================ */
+    const eyeCursorEl = document.getElementById('eye-cursor');
+    const eyeProgressRing = document.getElementById('eye-progress-ring');
+    const RING_CIRCUMFERENCE = 282.74;
+
+    function updateEyeCursorPosition(x, y) {
+      appState.pointerX = Math.max(0, Math.min(window.innerWidth, x));
+      appState.pointerY = Math.max(0, Math.min(window.innerHeight, y));
+      if (eyeCursorEl) {
+        eyeCursorEl.style.left = `${appState.pointerX}px`;
+        eyeCursorEl.style.top = `${appState.pointerY}px`;
+      }
+    }
+
+    function setEyeProgressRing(ratio) {
+      if (!eyeProgressRing) return;
+      const clamped = Math.max(0, Math.min(1, ratio));
+      const offset = RING_CIRCUMFERENCE * (1 - clamped);
+      eyeProgressRing.style.strokeDashoffset = String(offset);
+    }
+
+    function findIntersectedTarget(x, y) {
+      const targets = document.querySelectorAll('.dwell-target:not(.locked)');
+      for (const el of targets) {
+        if (el.dataset.completed === 'true') continue;
+        const rect = el.getBoundingClientRect();
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          return el;
+        }
+      }
+      return null;
+    }
+
+    function resetDwellState() {
+      const isPage4Pump =
+        appState.currentPage === 4 &&
+        appState.activeTargetEl &&
+        appState.activeTargetEl.dataset.targetId === 'p4-pump';
+
+      if (appState.activeTargetEl) {
+        appState.activeTargetEl.classList.remove('intersecting');
+        const bar = appState.activeTargetEl.querySelector('.dwell-progress-bar');
+        if (bar && !isPage4Pump) {
+          bar.style.width = '0%';
+        }
+      }
+
+      // 第 4 頁打氣筒離開時保留已充氣進度，並語音報讀目前記錄百分比
+      if (isPage4Pump && !appState.interactionLocked) {
+        const savedRatio = Math.min(1, appState.pumpElapsedMs / (appState.intersectSeconds * 1000));
+        updatePage4InflationVisual(savedRatio, false);
+        const savedPct = Math.round(savedRatio * 100);
+        if (savedPct > 0 && savedPct < 100 && Math.abs(savedPct - appState.lastAnnouncedPumpPct) >= 3) {
+          appState.lastAnnouncedPumpPct = savedPct;
+          speakNonBlocking(`已記錄充氣進度百分之${savedPct}。`);
+        }
+      }
+
+      appState.activeTargetEl = null;
+      appState.dwellElapsedMs = 0;
+      appState.lastTickBucket = -1;
+      setEyeProgressRing(0);
+      if (eyeCursorEl) eyeCursorEl.classList.remove('cursor-intersecting');
+    }
+
+    function clearShiningHints() {
+      appState.hintActive = false;
+      document.querySelectorAll('.dwell-target.shining-hint').forEach((el) => {
+        el.classList.remove('shining-hint');
+      });
+    }
+
+    function activateShiningHints() {
+      if (appState.hintActive || appState.interactionLocked) return;
+      appState.hintActive = true;
+      document.querySelectorAll('.dwell-target:not(.locked)').forEach((el) => {
+        if (el.dataset.completed !== 'true') {
+          el.classList.add('shining-hint');
+        }
+      });
+      SoundFX.playHintChime();
+      updateVoiceStatusPill('✨ 提示：請注視正在發光的目標！', false);
+      if (appState.currentHintText) {
+        speakNonBlocking(appState.currentHintText);
+      }
+    }
+
+    function triggerTargetCompletion(el) {
+      const id = el.dataset.targetId;
+      resetDwellState();
+      clearShiningHints();
+
+      switch (id) {
+        case 'p1-balloon':
+          handlePage1Complete();
+          break;
+        case 'p2-yes':
+          handlePage2Selection('YES');
+          break;
+        case 'p2-no':
+          handlePage2Selection('NO');
+          break;
+        case 'p3-continue':
+          handlePage3Continue();
+          break;
+        case 'p4-pump':
+          handlePage4Complete();
+          break;
+        case 'p5-filled':
+          handlePage5PlaceBalloon('filled');
+          break;
+        case 'p5-empty':
+          handlePage5PlaceBalloon('empty');
+          break;
+        case 'p6-yes':
+          handlePage6Selection('YES');
+          break;
+        case 'p6-no':
+          handlePage6Selection('NO');
+          break;
+        case 'p7-yes':
+          handlePage7Selection('YES');
+          break;
+        case 'p7-no':
+          handlePage7Selection('NO');
+          break;
+      }
+    }
+
+    function interactionLoop(timestamp) {
+      if (!appState.lastFrameTime) appState.lastFrameTime = timestamp;
+      const dt = Math.min(100, timestamp - appState.lastFrameTime);
+      appState.lastFrameTime = timestamp;
+
+      // 僅在實驗頁面（第 1 至 7 頁）且語音指示已朗讀完畢解鎖後偵測停留
+      if (appState.currentPage >= 1 && !appState.interactionLocked) {
+        const hitEl = findIntersectedTarget(appState.pointerX, appState.pointerY);
+
+        if (hitEl) {
+          const isPage4Pump = appState.currentPage === 4 && hitEl.dataset.targetId === 'p4-pump';
+          const requiredMs = appState.intersectSeconds * 1000;
+
+          if (appState.hintActive) {
+            clearShiningHints();
+            updateVoiceStatusPill('👁️ 正在感應目標...', false);
+          }
+          appState.idleElapsedMs = 0;
+
+          if (hitEl !== appState.activeTargetEl) {
+            resetDwellState();
+            appState.activeTargetEl = hitEl;
+            hitEl.classList.add('intersecting');
+            if (eyeCursorEl) eyeCursorEl.classList.add('cursor-intersecting');
+
+            // 進入目標時立刻發音報讀所選內容，若為第 4 頁打氣筒則接續已記錄的進度
+            const hoverTone = hitEl.dataset.hoverTone || 'default';
+            SoundFX.playHoverEnter(hoverTone);
+
+            if (isPage4Pump) {
+              const savedRatio = Math.min(1, appState.pumpElapsedMs / requiredMs);
+              const savedPct = Math.round(savedRatio * 100);
+              appState.lastTickBucket = Math.floor(savedRatio * 5);
+              setEyeProgressRing(savedRatio);
+              if (savedPct > 0) {
+                speakNonBlocking(`繼續打氣，目前進度百分之${savedPct}。`);
+              } else if (hitEl.dataset.hoverSpeech) {
+                speakNonBlocking(hitEl.dataset.hoverSpeech);
+              }
+            } else if (hitEl.dataset.hoverSpeech) {
+              speakNonBlocking(hitEl.dataset.hoverSpeech);
+            }
+          }
+
+          let progress = 0;
+          if (isPage4Pump) {
+            appState.pumpElapsedMs += dt;
+            progress = Math.min(1, appState.pumpElapsedMs / requiredMs);
+          } else {
+            appState.dwellElapsedMs += dt;
+            progress = Math.min(1, appState.dwellElapsedMs / requiredMs);
+          }
+
+          setEyeProgressRing(progress);
+          const bar = hitEl.querySelector('.dwell-progress-bar');
+          if (bar) bar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+          // 階段進度提示音
+          const tickBucket = Math.floor(progress * 5);
+          if (tickBucket > appState.lastTickBucket && tickBucket > 0 && tickBucket < 5) {
+            appState.lastTickBucket = tickBucket;
+            if (isPage4Pump) {
+              SoundFX.playPumpPuff();
+            } else {
+              SoundFX.playDwellTick(progress);
+            }
+          }
+
+          // 第 4 頁打氣筒即時連動氣球膨脹
+          if (isPage4Pump) {
+            updatePage4InflationVisual(progress, true);
+          }
+
+          if (progress >= 1) {
+            triggerTargetCompletion(hitEl);
+          }
+        } else {
+          if (appState.activeTargetEl) {
+            resetDwellState();
+          }
+          // 累計未觸碰目標時間，滿 2000 毫秒觸發閃耀與語音提示
+          appState.idleElapsedMs += dt;
+          if (appState.idleElapsedMs >= 2000 && !appState.hintActive) {
+            activateShiningHints();
+          }
+        }
+      }
+
+      appState.rafId = requestAnimationFrame(interactionLoop);
+    }
+
+    /* ============================================================
+       8. 輸入裝置事件監聽（滑鼠、觸控、方向鍵）與初始化
+       ============================================================ */
+    function bindGlobalEvents() {
+      // iPad / iOS 首次觸控解鎖 Tone.js 與語音合成引擎
+      const unlockIOSAudio = () => {
+        try {
+          if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
+            Tone.start();
+          }
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {
+          // 忽略瀏覽器音訊解鎖異常
+        }
+      };
+      window.addEventListener('touchstart', unlockIOSAudio, { once: true, passive: true });
+      window.addEventListener('click', unlockIOSAudio, { once: true, passive: true });
+
+      // 防止長按目標停留 2 秒時彈出 iPad 右鍵 / 複製選單
+      window.addEventListener('contextmenu', (e) => {
+        if (appState.currentPage >= 1) {
+          e.preventDefault();
+        }
+      });
+
+      // 滑鼠移動更新眼睛游標
+      window.addEventListener('mousemove', (e) => {
+        updateEyeCursorPosition(e.clientX, e.clientY);
+      }, { passive: true });
+
+      // 觸控點擊或滑動更新眼睛游標（支援平板與觸控螢幕）
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length > 0) {
+          updateEyeCursorPosition(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 0) {
+          updateEyeCursorPosition(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      // 鍵盤方向鍵微調眼睛游標位置（無障礙輔助）
+      window.addEventListener('keydown', (e) => {
+        const step = 36;
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          updateEyeCursorPosition(appState.pointerX, appState.pointerY - step);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          updateEyeCursorPosition(appState.pointerX, appState.pointerY + step);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          updateEyeCursorPosition(appState.pointerX - step, appState.pointerY);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          updateEyeCursorPosition(appState.pointerX + step, appState.pointerY);
+        }
+      });
+
+      // 頂部導覽列：重播本頁語音
+      const repeatBtn = document.getElementById('btn-repeat-voice');
+      if (repeatBtn) {
+        repeatBtn.addEventListener('click', () => {
+          if (appState.currentPage >= 1 && appState.currentInstructionText) {
+            runPageInstructionThenUnlock(appState.currentInstructionText, appState.currentHintText);
+          }
+        });
+      }
+
+      // 頂部導覽列：切換設定頁 / 返回實驗
+      const settingsBtn = document.getElementById('btn-open-settings');
+      if (settingsBtn) {
+        settingsBtn.addEventListener('click', () => {
+          if (appState.currentPage === 0) {
+            navigateToPage(appState.previousPageBeforeSettings || 1);
+          } else {
+            appState.previousPageBeforeSettings = appState.currentPage;
+            navigateToPage(0);
+          }
+        });
+      }
+
+      // 頂部實驗章節選擇列（跨堂課可隨時切換任何部分）
+      document.querySelectorAll('.lesson-step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stepNum = Number(btn.dataset.step);
+          if (stepNum >= 1 && stepNum <= 7) {
+            SoundFX.playHoverEnter('default');
+            navigateToPage(stepNum);
+          }
+        });
+      });
+    }
+
+    window.onload = function () {
+      loadProgressFromStorage();
+      applyAccessibilitySettings();
+      bindGlobalEvents();
+      updateEyeCursorPosition(window.innerWidth / 2, window.innerHeight / 2);
+      navigateToPage(0);
+      appState.rafId = requestAnimationFrame(interactionLoop);
+    };
+  </script>
+</body>
+</html>
